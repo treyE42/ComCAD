@@ -463,6 +463,54 @@
     border-color: var(--accent);
   }
 
+  /* Generated prompt preview */
+  #generatedPromptPreview {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    min-height: 100px;
+    max-height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .output-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .copy-prompt-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .copy-prompt-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .output-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
   @media (max-width: 480px) {
     body {
       padding: 16px;
@@ -606,12 +654,12 @@
   <h2>Preferences</h2>
 
   <label class="option-row">
-    <input type="checkbox" id="version" name="versionSet" value="createVersion">
+    <input type="checkbox" id="createVersion" name="versionSet" value="createVersion">
     Create new version on generation
   </label>
 
   <label class="option-row">
-    <input type="checkbox" id="version" name="tolerance" value="noTolerance">
+    <input type="checkbox" id="printTolerance" name="tolerance" value="noTolerance">
     Adjust for print tolerance
   </label>
 
@@ -703,8 +751,20 @@
   </div>
 </div>
 
+<div class="card" id="generatedPromptCard" hidden>
+  <h2>Generated Prompt Preview</h2>
+  <pre id="generatedPromptPreview" aria-live="polite">Your generated prompt will appear here.</pre>
+  <div class="output-actions">
+    <p class="output-status" id="outputStatus">The prompt will also be printed to the browser console.</p>
+    <button type="button" class="copy-prompt-btn" id="copyPromptBtn">Copy prompt</button>
+  </div>
+</div>
+
 <script>
+  // Keep each page-level variable and helper defined exactly once.
   const itemInput = document.getElementById("itemInput");
+  const generateButton = document.getElementById("generateBtn");
+  const FEATURESCRIPT_VERSION = "3095";
 
   /* Context input */
   itemInput.addEventListener("keydown", function(event) {
@@ -716,22 +776,24 @@
 
   function addItem() {
     const text = itemInput.value.trim();
+    if (!text) return;
 
-    if (text !== "") {
-      const li = document.createElement("li");
-      li.append(document.createTextNode(text));
+    const li = document.createElement("li");
+    const textSpan = document.createElement("span");
+    textSpan.textContent = text;
+    li.appendChild(textSpan);
 
-      const removeBtn = document.createElement("button");
-      removeBtn.textContent = "×";
-      removeBtn.type = "button";
-      removeBtn.className = "remove-btn";
-      removeBtn.setAttribute("aria-label", "Remove " + text);
-      removeBtn.onclick = () => li.remove();
+    const removeBtn = document.createElement("button");
+    removeBtn.textContent = "×";
+    removeBtn.type = "button";
+    removeBtn.className = "remove-btn";
+    removeBtn.setAttribute("aria-label", "Remove " + text);
+    removeBtn.onclick = () => li.remove();
 
-      li.appendChild(removeBtn);
-      document.getElementById("myList").appendChild(li);
-      itemInput.value = "";
-    }
+    li.appendChild(removeBtn);
+    document.getElementById("myList").appendChild(li);
+    itemInput.value = "";
+    itemInput.focus();
   }
 
   /* Animated Generation Type dropdown */
@@ -751,14 +813,14 @@
     selection.value = radio.value;
     label.textContent = radio.parentElement.textContent.trim();
 
-    // Notify existing extension code listening to the original select.
+    // Notify existing extension code listening to the original select element.
     selection.dispatchEvent(new Event("change", { bubbles: true }));
 
     dropdown.classList.remove("is-open");
     button.setAttribute("aria-expanded", "false");
   }
 
-  // Close either dropdown when clicking outside it.
+  /* Close dropdowns when clicking outside or pressing Escape. */
   document.addEventListener("click", function(event) {
     const selectionDropdown = document.getElementById("selectionDropdown");
     const libraryDropdown = document.getElementById("libraryDropdownContainer");
@@ -776,7 +838,6 @@
     }
   });
 
-  // Escape closes both dropdowns and returns focus to the open control.
   document.addEventListener("keydown", function(event) {
     if (event.key !== "Escape") return;
 
@@ -798,7 +859,7 @@
     }
   });
 
-  /* Part Libraries dropdown: same animation as Generation Type. */
+  /* Part Libraries dropdown */
   function toggleLibraryDropdown() {
     const container = document.getElementById("libraryDropdownContainer");
     const button = document.getElementById("libraryDropdownButton");
@@ -810,7 +871,6 @@
     document.querySelectorAll(".lib-option").forEach(checkbox => {
       checkbox.checked = allCheckbox.checked;
     });
-
     updateDropdownLabel();
   }
 
@@ -819,20 +879,14 @@
     const checked = options.filter(checkbox => checkbox.checked);
     const allBox = document.getElementById("libAll");
 
-    // All is checked only when every individual library is checked.
+    // "All" is selected only when every individual library is selected.
     allBox.checked = options.length > 0 && checked.length === options.length;
-
-    // Never show the indeterminate horizontal-line state.
     allBox.indeterminate = false;
 
     const label = document.getElementById("dropdownLabel");
-
-    if (checked.length === 0) {
-      label.textContent = "Part Libraries: None";
-    } else {
-      label.textContent = "Part Libraries: " +
-        checked.map(checkbox => checkbox.value).join(", ");
-    }
+    label.textContent = checked.length === 0
+      ? "Part Libraries: None"
+      : "Part Libraries: " + checked.map(checkbox => checkbox.value).join(", ");
   }
 
   /* Theme system */
@@ -842,7 +896,7 @@
     try {
       localStorage.setItem("comcad-theme", theme);
     } catch (error) {
-      // The theme still works for this session if storage is unavailable.
+      // The selected theme still applies for this session if storage is unavailable.
     }
 
     updateThemeButton(theme);
@@ -851,7 +905,6 @@
   function toggleTheme() {
     const currentTheme =
       document.documentElement.getAttribute("data-theme") || "light";
-
     setTheme(currentTheme === "light" ? "dark" : "light");
   }
 
@@ -873,132 +926,114 @@
 
   function initializeTheme() {
     let savedTheme = "light";
-
     try {
       savedTheme = localStorage.getItem("comcad-theme") || "light";
     } catch (error) {
       // Use light mode when local storage is unavailable.
     }
-
     setTheme(savedTheme === "dark" ? "dark" : "light");
   }
 
-  /* Initialize controls */
-  const initialSelection = document.getElementById("Selection");
+  /* Build the prompt and show it both in the page and the browser console. */
+  function generatePrompt() {
+    const modeValue = document.querySelector(
+      'input[name="generationMode"]:checked'
+    )?.value;
 
-  const initialSelectionRadio = document.querySelector(
-    'input[name="selectionChoice"][value="' + initialSelection.value + '"]'
-  );
-
-  if (initialSelectionRadio) {
-    initialSelectionRadio.checked = true;
-
-    document.getElementById("selectionDropdownLabel").textContent =
-      initialSelectionRadio.parentElement.textContent.trim();
-  }
-
-  updateDropdownLabel();
-  initializeTheme();
-</script>
-
-<script>
-  const itemInput = document.getElementById("itemInput");
-
-  itemInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      addItem();
-    }
-  });
-
-  function addItem() {
-    const text = itemInput.value.trim();
-    if (text !== "") {
-      const li = document.createElement("li");
-      
-      // Wrap text in a span so we don't accidentally grab the "×" button text later
-      const textSpan = document.createElement("span");
-      textSpan.textContent = text;
-      li.appendChild(textSpan);
-
-      const removeBtn = document.createElement("button");
-      removeBtn.textContent = "×";
-      removeBtn.type = "button";
-      removeBtn.className = "remove-btn";
-      removeBtn.onclick = () => li.remove();
-
-      li.appendChild(removeBtn);
-      document.getElementById("myList").appendChild(li);
-      itemInput.value = "";
-    }
-  }
-
-  function toggleLibraryDropdown() {
-    document.getElementById("libraryDropdown").classList.toggle("show");
-  }
-
-  function toggleAllLibraries(allCheckbox) {
-    document.querySelectorAll(".lib-option").forEach(cb => cb.checked = allCheckbox.checked);
-    updateDropdownLabel();
-  }
-
-  function updateDropdownLabel() {
-    const checked = Array.from(document.querySelectorAll(".lib-option:checked")).map(cb => cb.value);
-    const allBox = document.getElementById("libAll");
-    allBox.checked = checked.length === 3;
-
-    const label = document.getElementById("dropdownLabel");
-    label.textContent = checked.length ? checked.join(", ") : "Select part library...";
-  }
-
-// Generate button click handler
-  document.getElementById("generateBtn").addEventListener("click", function() {
-    // 1. Gather requirements options as plain sentences
-    const modeValue = document.querySelector('input[name="generationMode"]:checked')?.value;
     const modeSentence = modeValue === "create"
       ? "The goal is to create new files."
       : "The goal is to modify existing files.";
 
     const selectionEl = document.getElementById("Selection");
     const targetType = selectionEl.options[selectionEl.selectedIndex].text.toLowerCase();
-    const targetSentence = `This FeatureScript should be designed for a ${targetType}.`;
+    const targetSentence =
+      `This FeatureScript should be designed for a ${targetType}.`;
 
-    const versionSentence = document.getElementById("version").checked
+    const versionSentence = document.getElementById("createVersion").checked
       ? "Create a new document version when generating."
       : "";
 
-    const contextItems = Array.from(document.querySelectorAll("#myList li span"))
-      .map(span => span.textContent.trim());
+    const toleranceSentence = document.getElementById("printTolerance").checked
+      ? "Account for appropriate 3D-printing clearances and tolerances, especially for mating or moving parts."
+      : "";
+
+    const contextItems = Array.from(
+      document.querySelectorAll("#myList li span")
+    ).map(span => span.textContent.trim());
+
     const contextSentence = contextItems.length > 0
       ? `Reference these existing parts or assemblies from the document: ${contextItems.join(", ")}.`
       : "";
 
-    // 2. Gather prompt text
     const promptText = document.getElementById("fname").value.trim();
     const designSentence = promptText
       ? `Here is what you are prompted to build: ${promptText}.`
       : "No specific design instructions were provided.";
 
-    // 3. Gather selected parts libraries
-    const selectedLibs = Array.from(document.querySelectorAll(".lib-option:checked"))
-      .map(cb => cb.value);
+    const selectedLibs = Array.from(
+      document.querySelectorAll(".lib-option:checked")
+    ).map(checkbox => checkbox.value);
+
     const librarySentence = selectedLibs.length > 0
       ? `Use standard parts and dimensions from the ${selectedLibs.join(", ")} parts library where applicable.`
       : "Do not restrict the design to any external parts library.";
 
-    // 4. Combine into a clear, standalone prompt
     const aiPrompt = [
-      'Write a valid Onshape FeatureScript that begins with "FeatureScript 2411;" at the very top so it compiles properly in Onshape.',
+      `Write a valid Onshape FeatureScript that begins with "FeatureScript ${FEATURESCRIPT_VERSION};" at the very top so it compiles properly in Onshape.`,
       modeSentence,
       targetSentence,
       versionSentence,
+      toleranceSentence,
       contextSentence,
       librarySentence,
       designSentence
-    ].join(" ");
+    ].filter(sentence => sentence !== "").join(" ");
 
-    console.log(aiPrompt);
-  });
+    // Show the generated text in the extension for easy inspection.
+    const outputCard = document.getElementById("generatedPromptCard");
+    const outputPreview = document.getElementById("generatedPromptPreview");
+    const outputStatus = document.getElementById("outputStatus");
+
+    outputPreview.textContent = aiPrompt;
+    outputCard.hidden = false;
+    outputStatus.textContent = "Generated successfully. The same prompt was printed to the browser console.";
+
+    // This is the console output you can inspect with Developer Tools (F12).
+    console.log("[ComCAD] Generated prompt:", aiPrompt);
+
+    return aiPrompt;
+  }
+
+  async function copyGeneratedPrompt() {
+    const promptText = document.getElementById("generatedPromptPreview").textContent;
+    const outputStatus = document.getElementById("outputStatus");
+
+    try {
+      await navigator.clipboard.writeText(promptText);
+      outputStatus.textContent = "Prompt copied to clipboard.";
+    } catch (error) {
+      outputStatus.textContent = "Clipboard access was blocked. Select the prompt text and copy it manually.";
+    }
+  }
+
+  /* Initialize controls and event listeners. */
+  const initialSelection = document.getElementById("Selection");
+  const initialSelectionRadio = document.querySelector(
+    'input[name="selectionChoice"][value="' + initialSelection.value + '"]'
+  );
+
+  if (initialSelectionRadio) {
+    initialSelectionRadio.checked = true;
+    document.getElementById("selectionDropdownLabel").textContent =
+      initialSelectionRadio.parentElement.textContent.trim();
+  }
+
+  generateButton.addEventListener("click", generatePrompt);
+  document.getElementById("copyPromptBtn")
+    .addEventListener("click", copyGeneratedPrompt);
+
+  updateDropdownLabel();
+  initializeTheme();
 </script>
 
 </body>
