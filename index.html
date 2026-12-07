@@ -901,5 +901,105 @@
   initializeTheme();
 </script>
 
+<script>
+  const itemInput = document.getElementById("itemInput");
+
+  itemInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addItem();
+    }
+  });
+
+  function addItem() {
+    const text = itemInput.value.trim();
+    if (text !== "") {
+      const li = document.createElement("li");
+      
+      // Wrap text in a span so we don't accidentally grab the "×" button text later
+      const textSpan = document.createElement("span");
+      textSpan.textContent = text;
+      li.appendChild(textSpan);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.textContent = "×";
+      removeBtn.type = "button";
+      removeBtn.className = "remove-btn";
+      removeBtn.onclick = () => li.remove();
+
+      li.appendChild(removeBtn);
+      document.getElementById("myList").appendChild(li);
+      itemInput.value = "";
+    }
+  }
+
+  function toggleLibraryDropdown() {
+    document.getElementById("libraryDropdown").classList.toggle("show");
+  }
+
+  function toggleAllLibraries(allCheckbox) {
+    document.querySelectorAll(".lib-option").forEach(cb => cb.checked = allCheckbox.checked);
+    updateDropdownLabel();
+  }
+
+  function updateDropdownLabel() {
+    const checked = Array.from(document.querySelectorAll(".lib-option:checked")).map(cb => cb.value);
+    const allBox = document.getElementById("libAll");
+    allBox.checked = checked.length === 3;
+
+    const label = document.getElementById("dropdownLabel");
+    label.textContent = checked.length ? checked.join(", ") : "Select part library...";
+  }
+
+// Generate button click handler
+  document.getElementById("generateBtn").addEventListener("click", function() {
+    // 1. Gather requirements options as plain sentences
+    const modeValue = document.querySelector('input[name="generationMode"]:checked')?.value;
+    const modeSentence = modeValue === "create"
+      ? "The goal is to create new files."
+      : "The goal is to modify existing files.";
+
+    const selectionEl = document.getElementById("Selection");
+    const targetType = selectionEl.options[selectionEl.selectedIndex].text.toLowerCase();
+    const targetSentence = `This FeatureScript should be designed for a ${targetType}.`;
+
+    const versionSentence = document.getElementById("version").checked
+      ? "Create a new document version when generating."
+      : "";
+
+    const contextItems = Array.from(document.querySelectorAll("#myList li span"))
+      .map(span => span.textContent.trim());
+    const contextSentence = contextItems.length > 0
+      ? `Reference these existing parts or assemblies from the document: ${contextItems.join(", ")}.`
+      : "";
+
+    // 2. Gather prompt text
+    const promptText = document.getElementById("fname").value.trim();
+    const designSentence = promptText
+      ? `Here is what you are prompted to build: ${promptText}.`
+      : "No specific design instructions were provided.";
+
+    // 3. Gather selected parts libraries
+    const selectedLibs = Array.from(document.querySelectorAll(".lib-option:checked"))
+      .map(cb => cb.value);
+    const librarySentence = selectedLibs.length > 0
+      ? `Use standard parts and dimensions from the ${selectedLibs.join(", ")} parts library where applicable.`
+      : "Do not restrict the design to any external parts library.";
+
+    // 4. Combine into a clear, standalone prompt
+    const aiPrompt = [
+      'Write a valid Onshape FeatureScript that begins with "FeatureScript 2411;" at the very top so it compiles properly in Onshape.',
+      modeSentence,
+      targetSentence,
+      versionSentence,
+      contextSentence,
+      librarySentence,
+      designSentence
+    ].join(" ");
+
+    console.log(aiPrompt);
+  });
+</script>
+
 </body>
 </html>
