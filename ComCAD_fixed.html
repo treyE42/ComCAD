@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComCAD</title>
+
+<style>
+  :root {
+    /* LIGHT MODE (Default) */
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #d8dde5;
+    --text: #22252b;
+    --muted: #6b7280;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+  }
+
+  /* DARK MODE */
+  [data-theme="dark"] {
+    --bg: #121417;
+    --surface: #1b1e24;
+    --border: #2d323b;
+    --text: #e6e8ec;
+    --muted: #8b92a0;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+    max-width: 720px;
+    margin-inline: auto;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .header-copy {
+    min-width: 0;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .header-logo {
+    display: block;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .header-row h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header-row span {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .production-tag {
+    margin: 4px 0 0 0;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* Section Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 16px;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+
+  .card h2 {
+    margin: 0 0 14px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+
+  /* Radio & Checkbox rows */
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  input[type="radio"],
+  input[type="checkbox"] {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Inputs & Select */
+  select,
+  input[type="text"],
+  textarea {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s, background-color 0.2s, color 0.2s;
+  }
+
+  select:focus,
+  input[type="text"]:focus,
+  textarea:focus {
+    border-color: var(--accent);
+  }
+
+  select {
+    width: 100%;
+    height: 36px;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+
+  /* Generation Type dropdown: animated slide-down menu */
+  .selection-dropdown {
+    position: relative;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .selection-dropdown-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: 36px;
+    padding: 8px 12px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: normal;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s, background-color 0.2s, color 0.2s;
+  }
+
+  .selection-dropdown-btn:hover,
+  .selection-dropdown-btn:focus-visible {
+    border-color: var(--accent);
+  }
+
+  .selection-dropdown-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+    Rotate a fixed 24x24 icon box, not the path itself.
+    The equilateral triangle's centroid is at (12, 12), exactly
+    matching the icon box center and the rotation origin.
+  */
+  .selection-dropdown-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    transform: rotate(0deg);
+    transform-origin: 50% 50%;
+    transition: transform 0.28s ease;
+    pointer-events: none;
+  }
+
+  .selection-dropdown-icon svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+  }
+
+  .selection-dropdown.is-open .selection-dropdown-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Prevent the I-beam text cursor and accidental text highlighting
+     when the dropdown button or one of its options is clicked. */
+  .selection-dropdown,
+  .selection-dropdown button,
+  .selection-dropdown-content,
+  .selection-dropdown-content label,
+  .selection-dropdown-content label span {
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  .selection-dropdown-label {
+    pointer-events: none;
+  }
+
+  /* The options expand and slide downward below the button. */
+  .selection-dropdown-content {
+    display: block;
+    max-height: 0;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+    margin-top: 0;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    transform: translateY(-6px);
+    transform-origin: top;
+
+    transition:
+      max-height 0.28s ease,
+      opacity 0.2s ease,
+      transform 0.28s ease,
+      margin-top 0.28s ease,
+      padding 0.28s ease,
+      visibility 0s linear 0.28s;
+  }
+
+  [data-theme="dark"] .selection-dropdown-content {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .selection-dropdown.is-open .selection-dropdown-content {
+    max-height: 180px;
+    opacity: 1;
+    visibility: visible;
+    margin-top: 4px;
+    padding: 8px;
+    transform: translateY(0);
+    transition:
+      max-height 0.28s ease,
+      opacity 0.2s ease,
+      transform 0.28s ease,
+      margin-top 0.28s ease,
+      padding 0.28s ease,
+      visibility 0s;
+  }
+
+  .selection-dropdown-content label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .selection-dropdown-content label:hover {
+    background: var(--bg);
+  }
+
+  /* Keep the original select in the DOM for existing extension integrations. */
+  .visually-hidden-select {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  /* Developer-editable Context Description */
+  .context-description {
+    margin: 0 0 12px 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Context Input Group */
+  .context-input-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .context-input-group input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .add-btn {
+    background: var(--border);
+    color: var(--text);
+    border: none;
+    border-radius: 6px;
+    padding: 0 14px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .add-btn:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Context List */
+  #myList {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0 0;
+  }
+
+  #myList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .remove-btn {
+    visibility: hidden;
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  #myList li:hover .remove-btn,
+  #myList li:focus-within .remove-btn {
+    visibility: visible;
+  }
+
+  .remove-btn:hover {
+    color: var(--danger);
+  }
+
+  /* Prompt & Generate */
+  #fname {
+    display: block;
+    width: 100%;
+    height: 130px;
+    resize: vertical;
+    line-height: 1.4;
+  }
+
+  #generateBtn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  #generateBtn:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Part Libraries reuses the exact Generation Type dropdown styling. */
+  #dropdownLabel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  /* Theme Switch */
+  .theme-card {
+    margin-top: 24px;
+  }
+
+  .theme-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .theme-description {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--accent);
+  }
+
+  /* Generated prompt preview */
+  #generatedPromptPreview {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    min-height: 100px;
+    max-height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .output-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .copy-prompt-btn {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .copy-prompt-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .output-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 16px;
+    }
+
+    .header-top {
+      align-items: flex-start;
+    }
+
+    .header-logo {
+      width: 40px;
+      height: 40px;
+    }
+
+    .theme-row {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-copy">
+      <div class="header-row">
+        <h1>ComCAD</h1>
+        <span>Your loyal AI comrade for CADing</span>
+      </div>
+      <p class="production-tag">TTM Co. Production</p>
+    </div>
+
+    <!-- Place logo.svg in the same GitHub folder as this HTML file. -->
+    <img class="header-logo" src="./logo.svg" alt="ComCAD logo">
+  </div>
+</header>
+
+<div class="card">
+  <h2>Generation Type</h2>
+
+  <label class="option-row">
+    <input type="radio" id="modifyFile" name="generationMode" value="modify" checked>
+    Modify existing element
+  </label>
+
+  <label class="option-row">
+    <input type="radio" id="createFile" name="generationMode" value="create">
+    Create new element
+  </label>
+
+  <!-- Animated Generation Type dropdown -->
+  <div class="selection-dropdown" id="selectionDropdown">
+    <button
+      type="button"
+      class="selection-dropdown-btn"
+      id="selectionDropdownButton"
+      onclick="toggleSelectionDropdown()"
+      aria-expanded="false"
+      aria-controls="selectionDropdownOptions"
+    >
+      <span class="selection-dropdown-label" id="selectionDropdownLabel">Part Studio</span>
+      <span class="selection-dropdown-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <!-- Equilateral triangle centered in the 24x24 rotation box. -->
+          <path d="M12 3 L19.794 16.5 L4.206 16.5 Z" fill="currentColor" />
+        </svg>
+      </span>
+    </button>
+
+    <div
+      class="selection-dropdown-content"
+      id="selectionDropdownOptions"
+      role="radiogroup"
+      aria-label="Generation target"
+    >
+      <label>
+        <input type="radio" name="selectionChoice" value="part" checked onchange="selectGenerationType(this)">
+        Part Studio
+      </label>
+
+      <label>
+        <input type="radio" name="selectionChoice" value="assembly" onchange="selectGenerationType(this)">
+        Assembly
+      </label>
+
+      <label>
+        <input type="radio" name="selectionChoice" value="drawing" onchange="selectGenerationType(this)">
+        Drawing
+      </label>
+    </div>
+  </div>
+
+  <!-- Original select retained for extension compatibility. -->
+  <select name="Selection" id="Selection" class="visually-hidden-select" aria-hidden="true" tabindex="-1">
+    <option value="part" selected>Part Studio</option>
+    <option value="assembly">Assembly</option>
+    <option value="drawing">Drawing</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>Context</h2>
+
+  <p id="contextDescription" class="context-description">
+    Add your context description here. Edit this text directly in the HTML source.
+  </p>
+
+  <div class="context-input-group">
+    <input
+      type="text"
+      id="itemInput"
+      placeholder="Add assembly or part studio in context..."
+      aria-label="Assembly or part studio to add"
+    >
+    <button
+      type="button"
+      class="add-btn"
+      onclick="addItem()"
+      aria-label="Add context item"
+    >+</button>
+  </div>
+
+  <ul id="myList"></ul>
+</div>
+
+<div class="card">
+  <h2>Prompt</h2>
+
+  <textarea
+    id="fname"
+    name="fname"
+    placeholder="Describe what you want to CAD..."
+  ></textarea>
+
+  <button type="button" id="generateBtn">Generate!</button>
+</div>
+
+<div class="card">
+  <h2>Preferences</h2>
+
+  <label class="option-row">
+    <input type="checkbox" id="createVersion" name="versionSet" value="createVersion">
+    Create new version on generation
+  </label>
+
+  <label class="option-row">
+    <input type="checkbox" id="printTolerance" name="tolerance" value="noTolerance">
+    Adjust for print tolerance
+  </label>
+
+  <!-- Part Libraries uses the same animated dropdown visuals as Generation Type. -->
+  <div class="selection-dropdown" id="libraryDropdownContainer">
+    <button
+      type="button"
+      class="selection-dropdown-btn"
+      id="libraryDropdownButton"
+      onclick="toggleLibraryDropdown()"
+      aria-expanded="false"
+      aria-controls="libraryDropdown"
+    >
+      <span class="selection-dropdown-label" id="dropdownLabel">Part Libraries: None</span>
+      <span class="selection-dropdown-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M12 3 L19.794 16.5 L4.206 16.5 Z" fill="currentColor" />
+        </svg>
+      </span>
+    </button>
+
+    <div
+      id="libraryDropdown"
+      class="selection-dropdown-content"
+      role="group"
+      aria-label="Part libraries"
+    >
+      <label>
+        <input
+          type="checkbox"
+          id="libAll"
+          value="All"
+          onchange="toggleAllLibraries(this)"
+        >
+        All
+      </label>
+
+      <label>
+        <input
+          type="checkbox"
+          class="lib-option"
+          value="goBILDA"
+          onchange="updateDropdownLabel()"
+        >
+        goBILDA
+      </label>
+
+      <label>
+        <input
+          type="checkbox"
+          class="lib-option"
+          value="REV"
+          onchange="updateDropdownLabel()"
+        >
+        REV
+      </label>
+
+      <label>
+        <input
+          type="checkbox"
+          class="lib-option"
+          value="Tetrix"
+          onchange="updateDropdownLabel()"
+        >
+        Tetrix
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- Theme option at the bottom -->
+<div class="card theme-card">
+  <h2>Appearance</h2>
+
+  <div class="theme-row">
+    <p class="theme-description" id="themeDescription">
+      Light mode is currently enabled.
+    </p>
+
+    <button
+      type="button"
+      class="theme-toggle"
+      id="themeToggle"
+      onclick="toggleTheme()"
+    >
+      <span class="theme-icon" id="themeIcon" aria-hidden="true">☀️</span>
+      <span id="themeButtonText">Switch to Dark Mode</span>
+    </button>
+  </div>
+</div>
+
+<div class="card" id="generatedPromptCard" hidden>
+  <h2>Generated Prompt Preview</h2>
+  <pre id="generatedPromptPreview" aria-live="polite">Your generated prompt will appear here.</pre>
+  <div class="output-actions">
+    <p class="output-status" id="outputStatus">The prompt will also be printed to the browser console.</p>
+    <button type="button" class="copy-prompt-btn" id="copyPromptBtn">Copy prompt</button>
+  </div>
+</div>
+
+<script>
+  // Keep each page-level variable and helper defined exactly once.
+  const itemInput = document.getElementById("itemInput");
+  const generateButton = document.getElementById("generateBtn");
+  const FEATURESCRIPT_VERSION = "3095";
+
+  /* Context input */
+  itemInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addItem();
+    }
+  });
+
+  function addItem() {
+    const text = itemInput.value.trim();
+    if (!text) return;
+
+    const li = document.createElement("li");
+    const textSpan = document.createElement("span");
+    textSpan.textContent = text;
+    li.appendChild(textSpan);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.textContent = "×";
+    removeBtn.type = "button";
+    removeBtn.className = "remove-btn";
+    removeBtn.setAttribute("aria-label", "Remove " + text);
+    removeBtn.onclick = () => li.remove();
+
+    li.appendChild(removeBtn);
+    document.getElementById("myList").appendChild(li);
+    itemInput.value = "";
+    itemInput.focus();
+  }
+
+  /* Animated Generation Type dropdown */
+  function toggleSelectionDropdown() {
+    const dropdown = document.getElementById("selectionDropdown");
+    const button = document.getElementById("selectionDropdownButton");
+    const isOpen = dropdown.classList.toggle("is-open");
+    button.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function selectGenerationType(radio) {
+    const selection = document.getElementById("Selection");
+    const dropdown = document.getElementById("selectionDropdown");
+    const button = document.getElementById("selectionDropdownButton");
+    const label = document.getElementById("selectionDropdownLabel");
+
+    selection.value = radio.value;
+    label.textContent = radio.parentElement.textContent.trim();
+
+    // Notify existing extension code listening to the original select element.
+    selection.dispatchEvent(new Event("change", { bubbles: true }));
+
+    dropdown.classList.remove("is-open");
+    button.setAttribute("aria-expanded", "false");
+  }
+
+  /* Close dropdowns when clicking outside or pressing Escape. */
+  document.addEventListener("click", function(event) {
+    const selectionDropdown = document.getElementById("selectionDropdown");
+    const libraryDropdown = document.getElementById("libraryDropdownContainer");
+
+    if (selectionDropdown && !selectionDropdown.contains(event.target)) {
+      selectionDropdown.classList.remove("is-open");
+      document.getElementById("selectionDropdownButton")
+        .setAttribute("aria-expanded", "false");
+    }
+
+    if (libraryDropdown && !libraryDropdown.contains(event.target)) {
+      libraryDropdown.classList.remove("is-open");
+      document.getElementById("libraryDropdownButton")
+        .setAttribute("aria-expanded", "false");
+    }
+  });
+
+  document.addEventListener("keydown", function(event) {
+    if (event.key !== "Escape") return;
+
+    const selectionDropdown = document.getElementById("selectionDropdown");
+    const libraryDropdown = document.getElementById("libraryDropdownContainer");
+
+    if (libraryDropdown && libraryDropdown.classList.contains("is-open")) {
+      libraryDropdown.classList.remove("is-open");
+      const button = document.getElementById("libraryDropdownButton");
+      button.setAttribute("aria-expanded", "false");
+      button.focus();
+    }
+
+    if (selectionDropdown && selectionDropdown.classList.contains("is-open")) {
+      selectionDropdown.classList.remove("is-open");
+      const button = document.getElementById("selectionDropdownButton");
+      button.setAttribute("aria-expanded", "false");
+      button.focus();
+    }
+  });
+
+  /* Part Libraries dropdown */
+  function toggleLibraryDropdown() {
+    const container = document.getElementById("libraryDropdownContainer");
+    const button = document.getElementById("libraryDropdownButton");
+    const isOpen = container.classList.toggle("is-open");
+    button.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function toggleAllLibraries(allCheckbox) {
+    document.querySelectorAll(".lib-option").forEach(checkbox => {
+      checkbox.checked = allCheckbox.checked;
+    });
+    updateDropdownLabel();
+  }
+
+  function updateDropdownLabel() {
+    const options = Array.from(document.querySelectorAll(".lib-option"));
+    const checked = options.filter(checkbox => checkbox.checked);
+    const allBox = document.getElementById("libAll");
+
+    // "All" is selected only when every individual library is selected.
+    allBox.checked = options.length > 0 && checked.length === options.length;
+    allBox.indeterminate = false;
+
+    const label = document.getElementById("dropdownLabel");
+    label.textContent = checked.length === 0
+      ? "Part Libraries: None"
+      : "Part Libraries: " + checked.map(checkbox => checkbox.value).join(", ");
+  }
+
+  /* Theme system */
+  function setTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+
+    try {
+      localStorage.setItem("comcad-theme", theme);
+    } catch (error) {
+      // The selected theme still applies for this session if storage is unavailable.
+    }
+
+    updateThemeButton(theme);
+  }
+
+  function toggleTheme() {
+    const currentTheme =
+      document.documentElement.getAttribute("data-theme") || "light";
+    setTheme(currentTheme === "light" ? "dark" : "light");
+  }
+
+  function updateThemeButton(theme) {
+    const themeIcon = document.getElementById("themeIcon");
+    const themeButtonText = document.getElementById("themeButtonText");
+    const themeDescription = document.getElementById("themeDescription");
+
+    if (theme === "dark") {
+      themeIcon.textContent = "🌙";
+      themeButtonText.textContent = "Switch to Light Mode";
+      themeDescription.textContent = "Dark mode is currently enabled.";
+    } else {
+      themeIcon.textContent = "☀️";
+      themeButtonText.textContent = "Switch to Dark Mode";
+      themeDescription.textContent = "Light mode is currently enabled.";
+    }
+  }
+
+  function initializeTheme() {
+    let savedTheme = "light";
+    try {
+      savedTheme = localStorage.getItem("comcad-theme") || "light";
+    } catch (error) {
+      // Use light mode when local storage is unavailable.
+    }
+    setTheme(savedTheme === "dark" ? "dark" : "light");
+  }
+
+  /* Build the prompt and show it both in the page and the browser console. */
+  function generatePrompt() {
+    const modeValue = document.querySelector(
+      'input[name="generationMode"]:checked'
+    )?.value;
+
+    const modeSentence = modeValue === "create"
+      ? "The goal is to create new files."
+      : "The goal is to modify existing files.";
+
+    const selectionEl = document.getElementById("Selection");
+    const targetType = selectionEl.options[selectionEl.selectedIndex].text.toLowerCase();
+    const targetSentence =
+      `This FeatureScript should be designed for a ${targetType}.`;
+
+    const versionSentence = document.getElementById("createVersion").checked
+      ? "Create a new document version when generating."
+      : "";
+
+    const toleranceSentence = document.getElementById("printTolerance").checked
+      ? "Account for appropriate 3D-printing clearances and tolerances, especially for mating or moving parts."
+      : "";
+
+    const contextItems = Array.from(
+      document.querySelectorAll("#myList li span")
+    ).map(span => span.textContent.trim());
+
+    const contextSentence = contextItems.length > 0
+      ? `Reference these existing parts or assemblies from the document: ${contextItems.join(", ")}.`
+      : "";
+
+    const promptText = document.getElementById("fname").value.trim();
+    const designSentence = promptText
+      ? `Here is what you are prompted to build: ${promptText}.`
+      : "No specific design instructions were provided.";
+
+    const selectedLibs = Array.from(
+      document.querySelectorAll(".lib-option:checked")
+    ).map(checkbox => checkbox.value);
+
+    const librarySentence = selectedLibs.length > 0
+      ? `Use standard parts and dimensions from the ${selectedLibs.join(", ")} parts library where applicable.`
+      : "Do not restrict the design to any external parts library.";
+
+    const aiPrompt = [
+      `Write a valid Onshape FeatureScript that begins with "FeatureScript ${FEATURESCRIPT_VERSION};" at the very top so it compiles properly in Onshape.`,
+      modeSentence,
+      targetSentence,
+      versionSentence,
+      toleranceSentence,
+      contextSentence,
+      librarySentence,
+      designSentence
+    ].filter(sentence => sentence !== "").join(" ");
+
+    // Show the generated text in the extension for easy inspection.
+    const outputCard = document.getElementById("generatedPromptCard");
+    const outputPreview = document.getElementById("generatedPromptPreview");
+    const outputStatus = document.getElementById("outputStatus");
+
+    outputPreview.textContent = aiPrompt;
+    outputCard.hidden = false;
+    outputStatus.textContent = "Generated successfully. The same prompt was printed to the browser console.";
+
+    // This is the console output you can inspect with Developer Tools (F12).
+    console.log("[ComCAD] Generated prompt:", aiPrompt);
+
+    return aiPrompt;
+  }
+
+  async function copyGeneratedPrompt() {
+    const promptText = document.getElementById("generatedPromptPreview").textContent;
+    const outputStatus = document.getElementById("outputStatus");
+
+    try {
+      await navigator.clipboard.writeText(promptText);
+      outputStatus.textContent = "Prompt copied to clipboard.";
+    } catch (error) {
+      outputStatus.textContent = "Clipboard access was blocked. Select the prompt text and copy it manually.";
+    }
+  }
+
+  /* Initialize controls and event listeners. */
+  const initialSelection = document.getElementById("Selection");
+  const initialSelectionRadio = document.querySelector(
+    'input[name="selectionChoice"][value="' + initialSelection.value + '"]'
+  );
+
+  if (initialSelectionRadio) {
+    initialSelectionRadio.checked = true;
+    document.getElementById("selectionDropdownLabel").textContent =
+      initialSelectionRadio.parentElement.textContent.trim();
+  }
+
+  generateButton.addEventListener("click", generatePrompt);
+  document.getElementById("copyPromptBtn")
+    .addEventListener("click", copyGeneratedPrompt);
+
+  updateDropdownLabel();
+  initializeTheme();
+</script>
+
+</body>
+</html>
